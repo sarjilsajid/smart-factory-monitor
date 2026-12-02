@@ -1,0 +1,41 @@
+{
+  "services": {
+    "mosquitto": {
+      "image": "eclipse-mosquitto:2",
+      "container_name": "mosquitto",
+      "restart": "unless-stopped",
+      "ports": ["1883:1883"],
+      "volumes": ["./mosquitto/config:/mosquitto/config"]
+    },
+    "simulator": {
+      "build": "./simulator",
+      "container_name": "simulator",
+      "restart": "unless-stopped",
+      "depends_on": ["mosquitto"]
+    },
+    "influxdb": {
+      "image": "influxdb:2.7",
+      "container_name": "influxdb",
+      "restart": "unless-stopped",
+      "ports": ["8086:8086"],
+      "environment": {
+        "DOCKER_INFLUXDB_INIT_MODE": "setup",
+        "DOCKER_INFLUXDB_INIT_USERNAME": "admin",
+        "DOCKER_INFLUXDB_INIT_PASSWORD": "${INFLUX_PASSWORD}",
+        "DOCKER_INFLUXDB_INIT_ORG": "factory",
+        "DOCKER_INFLUXDB_INIT_BUCKET": "machines",
+        "DOCKER_INFLUXDB_INIT_ADMIN_TOKEN": "${INFLUX_TOKEN}"
+      },
+      "volumes": ["influx-data:/var/lib/influxdb2"]
+    },
+    "telegraf": {
+      "image": "telegraf:1.32",
+      "container_name": "telegraf",
+      "restart": "unless-stopped",
+      "environment": {"INFLUX_TOKEN": "${INFLUX_TOKEN}"},
+      "volumes": ["./telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro"],
+      "depends_on": ["mosquitto", "influxdb"]
+    }
+  },
+  "volumes": {"influx-data": {}}
+}
